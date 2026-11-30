@@ -320,7 +320,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 (function () {
     const $ = (id) => document.getElementById(id);
     // ===== CONFIGURACIÓN =====
-    const soporteadiuvat@gmail.com = 'supportadiuvat@gmail.com'; // CONFIRMAR: ¿support o soporte?
+    const soporteEmail = 'soporteadiuvat@gmail.com';
     const WHATSAPP_FLOTA = '';  // Ej: 573001234567 (sin + ni espacios). Vacío = desactivado
     const WEBHOOK_URL = '';     // Make / n8n / Apps Script para WhatsApp automático (opcional)
     let pendiente = Promise.resolve();
@@ -447,7 +447,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
       const textoWa = `Hola, solicito cotización:\n• Nombre: ${datos.get('nombre')}\n• Celular: ${datos.get('telefono')}\n• Desde: ${datos.get('origen')}\n• Hasta: ${datos.get('destino')}\n• Salida: ${datos.get('fecha_salida')}${$('tieneRegreso').checked ? ' | Regreso: ' + datos.get('fecha_regreso') : ''}\n• Pasajeros: ${datos.get('pasajeros')}\n• Distancia: ${datos.get('distancia_km')}`;
       if (WEBHOOK_URL) fetch(WEBHOOK_URL, { method:'POST', mode:'no-cors', body:new URLSearchParams(datos) }).catch(() => {});
       try {
-        const respuesta = await fetch(`https://formsubmit.co/ajax/${soporteadiuvat@gmail.com}`, { method:'POST', body:datos, headers:{'Accept':'application/json'} });
+        const respuesta = await fetch(`https://formsubmit.co/ajax/${soporteEmail}`, { method:'POST', body:datos, headers:{'Accept':'application/json'} });
         const resultado = await respuesta.json();
         if (!respuesta.ok || resultado.success === 'false') throw new Error(resultado.message || 'No se pudo enviar la solicitud.');
         mostrarMensaje('¡Solicitud enviada! El equipo de Flota Vehicular recibió tus datos y te responderá en máximo 1 hora. Puedes cerrar esta ventana.', 'ok');
@@ -458,7 +458,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
         if (marcadorOrigen) mapa.removeLayer(marcadorOrigen); if (marcadorDestino) mapa.removeLayer(marcadorDestino); if (lineaRuta) mapa.removeLayer(lineaRuta);
         marcadorOrigen=marcadorDestino=lineaRuta=null; $('bloqueRegreso').classList.remove('visible'); $('fechaRegreso').required=false;
       } catch (err) {
-        mostrarMensaje('No pudimos enviar la solicitud en este momento. Intenta nuevamente o escribe a '+soporteadiuvat@gmail.com+'. Detalle: '+err.message, 'error');
+        mostrarMensaje('No pudimos enviar la solicitud en este momento. Intenta nuevamente o escribe a '+soporteEmail+'. Detalle: '+err.message, 'error');
       } finally { boton.disabled=false; boton.textContent='Cotizar'; }
     });
 })();
