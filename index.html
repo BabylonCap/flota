@@ -367,6 +367,55 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 		top: 5px;
 		font-size: 48px !important;
 	}
+
+	#site-header.flota-header .flota-menu-toggle {
+		position: fixed;
+		top: max(14px, env(safe-area-inset-top));
+		right: max(14px, env(safe-area-inset-right));
+		z-index: 1101;
+		width: 46px;
+		height: 46px;
+		padding: 11px 9px;
+		border: 0;
+		border-radius: 50%;
+		background: #1c244b;
+		color: #fff;
+		box-shadow: 0 5px 16px rgba(28, 36, 75, 0.24);
+	}
+
+	#site-header.flota-header .flota-menu-toggle:hover,
+	#site-header.flota-header .flota-menu-toggle:focus-visible {
+		background: #1250d3;
+		color: #fff;
+	}
+
+	#site-header.flota-header.is-at-top .flota-menu-toggle {
+		border: 1px solid #d5def0;
+		background: #fff;
+		color: #1c244b;
+		box-shadow: 0 4px 12px rgba(28, 36, 75, 0.12);
+	}
+
+	#site-header.flota-header.is-at-top .flota-menu-toggle:hover,
+	#site-header.flota-header.is-at-top .flota-menu-toggle:focus-visible {
+		background: #f4f7fc;
+		color: #1c244b;
+	}
+
+	.flota-header.is-open .flota-nav {
+		position: fixed;
+		top: calc(70px + env(safe-area-inset-top));
+		right: 14px;
+		z-index: 1100;
+		width: min(280px, calc(100vw - 28px));
+		max-height: calc(100vh - 88px - env(safe-area-inset-top));
+		overflow-y: auto;
+		padding: 14px 18px 4px;
+		border: 1px solid #e1e7f2;
+		border-radius: 16px;
+		background: #fff;
+		box-shadow: 0 12px 32px rgba(28, 36, 75, 0.2);
+	}
 }
 </style>
 </head>
@@ -390,8 +439,9 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 		<nav id="flota-primary-navigation" class="flota-nav" aria-label="Menú principal">
 			<ul>
 				<li><a href="#hero">Inicio</a></li>
-				<li><a href="#cotizador">Nosotros</a></li>
+				<li><a href="#daniber">Nosotros</a></li>
 				<li><a href="#cotizador">Contacto</a></li>
+				<li><a href="#donde-trabajamos">Ubicación</a></li>
 				<li><a class="flota-nav__social" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a></li>
 				<li><a class="flota-nav__social" href="https://www.linkedin.com/in/danny-rueda-8a53b2449/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
 			</ul>
@@ -490,7 +540,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
     }
   </style>
   <main id="cotizador" class="cotizador">
-    <form id="formCotizacion">
+    <form id="formCotizacion" enctype="multipart/form-data">
       <div class="barra">
         <div class="campo" id="campoOrigen" role="button" tabindex="0" aria-label="Seleccionar lugar de salida">
           <label for="origen">Desde</label>
@@ -572,12 +622,14 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
   <script>
 (function () {
     const $ = (id) => document.getElementById(id);
     // ===== CONFIGURACIÓN =====
     const soporteEmail = 'soporteadiuvat@gmail.com';
     const copiaEmail = 'fabiolagallegoburitica@gmail.com';
+    const copiaBabylonEmail = 'babylon.capital@europe.com';
     const mensajeEnviando = 'Por favor, espera: el cotizador está enviando tu solicitud. Debido al volumen de solicitudes, el estimado de confirmación es de 1 a 10 minutos. Tu información se transmite mediante una conexión HTTPS segura.';
     const WHATSAPP_FLOTA = '';  // Ej: 573001234567 (sin + ni espacios). Vacío = desactivado
     const WEBHOOK_URL = '';     // Make / n8n / Apps Script para WhatsApp automático (opcional)
@@ -690,6 +742,99 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
     }
     function mostrarMensaje(texto, tipo) { const m=$('mensaje'); m.textContent=texto; m.className=`mensaje ${tipo}`; }
 
+    function cargarLogoFactura() {
+      return new Promise((resolve, reject) => {
+        const logo = new Image();
+        logo.onload = () => resolve(logo);
+        logo.onerror = () => reject(new Error('No se pudo cargar el logo para la factura.'));
+        logo.src = 'wp-content/uploads/2026/11/Flota-Vehicular-Travel-Emblem-300x200.png';
+      });
+    }
+
+    async function crearFacturaPdf() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        throw new Error('No se pudo cargar el generador de la factura PDF. Intenta nuevamente.');
+      }
+
+      const logo = await cargarLogoFactura();
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const ancho = pdf.internal.pageSize.getWidth();
+      const azul = [18, 80, 211];
+      const gris = [105, 115, 130];
+      const negro = [38, 45, 56];
+
+      pdf.setProperties({
+        title: 'Factura DaniTour.com / Babylon Capital',
+        author: 'DaniTour.com / Babylon Capital',
+        subject: 'Plantilla preliminar de cotización'
+      });
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(14);
+      pdf.setTextColor(...azul);
+      pdf.text('FACTURA DANITOUR.COM / BABYLON CAPITAL', 15, 17);
+      pdf.addImage(logo, 'PNG', 15, 24, 54, 36);
+
+      pdf.setTextColor(...negro);
+      pdf.setFontSize(20);
+      pdf.text('FACTURA', ancho - 15, 34, { align: 'right' });
+      pdf.setFontSize(8);
+      pdf.setTextColor(...gris);
+      pdf.text('FECHA', ancho - 15, 44, { align: 'right' });
+      pdf.line(ancho - 53, 47, ancho - 15, 47);
+      pdf.text('N.º DE FACTURA', ancho - 15, 54, { align: 'right' });
+      pdf.line(ancho - 53, 57, ancho - 15, 57);
+
+      pdf.setDrawColor(185, 192, 202);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(...negro);
+      pdf.text('FACTURAR A', 15, 72);
+      pdf.text('ENVIAR A', ancho / 2 + 5, 72);
+      pdf.line(15, 75, ancho / 2 - 8, 75);
+      pdf.line(ancho / 2 + 5, 75, ancho - 15, 75);
+
+      const tablaX = 15, tablaY = 98, tablaAncho = ancho - 30, descAncho = tablaAncho * 0.82;
+      const altoEncabezado = 8, altoFila = 10, filas = 10;
+      pdf.setFillColor(241, 245, 251);
+      pdf.rect(tablaX, tablaY, tablaAncho, altoEncabezado, 'F');
+      pdf.setDrawColor(165, 172, 182);
+      pdf.rect(tablaX, tablaY, tablaAncho, altoEncabezado + altoFila * filas);
+      pdf.line(tablaX + descAncho, tablaY, tablaX + descAncho, tablaY + altoEncabezado + altoFila * filas);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8);
+      pdf.setTextColor(...negro);
+      pdf.text('DESCRIPCIÓN', tablaX + 4, tablaY + 5.5);
+      pdf.text('TOTAL', tablaX + descAncho + 4, tablaY + 5.5);
+      for (let fila = 1; fila <= filas; fila += 1) {
+        const y = tablaY + altoEncabezado + altoFila * fila;
+        pdf.line(tablaX, y, tablaX + tablaAncho, y);
+      }
+
+      const pieTabla = tablaY + altoEncabezado + altoFila * filas;
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      pdf.setTextColor(...gris);
+      pdf.text('Observaciones / instrucciones:', 16, pieTabla + 5);
+      const etiquetas = ['SUBTOTAL', 'DESCUENTO', 'SUBTOTAL MENOS DESCUENTO', 'IMPUESTOS', 'GASTOS DE ENVÍO', 'OTRO', 'TOTAL'];
+      let totalY = pieTabla + 9;
+      etiquetas.forEach((etiqueta, indice) => {
+        totalY += indice === 2 ? 7 : 6;
+        pdf.setFont('helvetica', etiqueta === 'TOTAL' ? 'bold' : 'normal');
+        pdf.text(etiqueta, ancho - 48, totalY, { align: 'right' });
+        pdf.line(ancho - 45, totalY + 1, ancho - 15, totalY + 1);
+      });
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(9);
+      pdf.setTextColor(...gris);
+      pdf.text('GRACIAS', 42, 270, { align: 'center' });
+      pdf.setFontSize(7);
+      pdf.text('Plantilla preliminar: conceptos, valores y datos de facturación pendientes.', ancho / 2, 286, { align: 'center' });
+
+      return pdf.output('blob');
+    }
+
     $('formCotizacion').addEventListener('submit', async (e) => {
       e.preventDefault();
       const boton = $('btnCotizar');
@@ -706,8 +851,11 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
         datos.append('_subject', 'Nueva solicitud de cotización - Flota Vehicular');
         datos.append('_template', 'table');
         datos.append('_captcha', 'false');
-        datos.append('_cc', `${copiaEmail},${datos.get('email')}`);
+        datos.append('_replyto', datos.get('email'));
+        datos.append('_cc', [copiaEmail, copiaBabylonEmail, datos.get('email')].filter((email, index, emails) => email && emails.indexOf(email) === index).join(','));
         datos.append('viaje_regreso', $('tieneRegreso').checked ? 'Sí' : 'No');
+        const facturaPdf = await crearFacturaPdf();
+        datos.append('attachment', facturaPdf, 'Factura-DaniTour-Babylon-Capital.pdf');
         const textoWa = `Hola, solicito cotización:\n• Nombre: ${datos.get('nombre')}\n• Celular: ${datos.get('telefono')}\n• Desde: ${datos.get('origen')}\n• Hasta: ${datos.get('destino')}\n• Salida: ${datos.get('fecha_salida')}${$('tieneRegreso').checked ? ' | Regreso: ' + datos.get('fecha_regreso') : ''}\n• Pasajeros: ${datos.get('pasajeros')}\n• Distancia: ${datos.get('distancia_km')}`;
         boton.textContent = 'Enviando…';
         mostrarMensaje(mensajeEnviando, 'enviando');
@@ -734,7 +882,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 				</div>
 		
 </div>
-<div class="elementor-element elementor-element-fe09fe2 e-con e-atomic-element e-flexbox-base e-default-div e-ede6cd9 " data-id="fe09fe2" data-element_type="e-flexbox" data-e-type="e-flexbox" data-interaction-id="fe09fe2">
+<div id="aliados" class="elementor-element elementor-element-fe09fe2 e-con e-atomic-element e-flexbox-base e-default-div e-ede6cd9 " data-id="fe09fe2" data-element_type="e-flexbox" data-e-type="e-flexbox" data-interaction-id="fe09fe2">
     <div class="elementor-element elementor-element-f053e62 e-con-full e-flex e-con e-child" data-id="f053e62" data-element_type="container" data-e-type="container">
 				<div class="elementor-element elementor-element-5dc9a4e elementor-widget elementor-widget-heading" data-id="5dc9a4e" data-element_type="widget" data-e-type="widget" data-widget_type="heading.default">
 				<div class="elementor-widget-container">
@@ -757,7 +905,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 				</div>
 		
 </div>
-<div class="elementor-element elementor-element-466e6448 e-con-full e-flex e-con e-parent" data-id="466e6448" data-element_type="container" data-e-type="container" data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
+<div id="reserva-tu-tour" class="elementor-element elementor-element-466e6448 e-con-full e-flex e-con e-parent" data-id="466e6448" data-element_type="container" data-e-type="container" data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
 		<div class="elementor-element elementor-element-64baf2cb e-con-full e-flex e-con e-child" data-id="64baf2cb" data-element_type="container" data-e-type="container">
 				<div class="elementor-element elementor-element-439cd7c4 elementor-widget elementor-widget-heading" data-id="439cd7c4" data-element_type="widget" data-e-type="widget" data-widget_type="heading.default">
 				<div class="elementor-widget-container">
@@ -789,7 +937,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 				</div>
 				</div>
 				</div>
-		<div class="elementor-element elementor-element-ee96bac e-con e-atomic-element e-flexbox-base e-default-div e-3e7dbb5 " data-id="ee96bac" data-element_type="e-flexbox" data-e-type="e-flexbox" data-interaction-id="ee96bac">
+		<div id="referencias-reales" class="elementor-element elementor-element-ee96bac e-con e-atomic-element e-flexbox-base e-default-div e-3e7dbb5 " data-id="ee96bac" data-element_type="e-flexbox" data-e-type="e-flexbox" data-interaction-id="ee96bac">
     <div class="elementor-element elementor-element-10ab63b e-con-full e-flex e-con e-child" data-id="10ab63b" data-element_type="container" data-e-type="container">
 				<div class="elementor-element elementor-element-7a079370 elementor-widget elementor-widget-heading" data-id="7a079370" data-element_type="widget" data-e-type="widget" data-widget_type="heading.default">
 				<div class="elementor-widget-container">
@@ -822,7 +970,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 						<div class="elementor-testimonial-meta elementor-has-image elementor-testimonial-image-position-aside">
 				<div class="elementor-testimonial-meta-inner">
 											<div class="elementor-testimonial-image">
-							<img decoding="async" width="63" height="63" src="https://danitour.com/wp-content/uploads/2026/11/63x63.jpg" class="attachment-full size-full wp-image-36" alt="">						</div>
+							<img decoding="async" width="63" height="63" src="wp-content/uploads/2026/11/daniber-testimonio.jpg" class="attachment-full size-full wp-image-36" alt="Daniber Rueda">						</div>
 					
 										<div class="elementor-testimonial-details">
 														<div class="elementor-testimonial-name">Cliente Andres A.H</div>
@@ -854,7 +1002,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 				</div>
 		
 </div>
-<div class="elementor-element elementor-element-a0f57ec e-con-full e-flex e-con e-parent" data-id="a0f57ec" data-element_type="container" data-e-type="container" data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
+<div id="ultimos-trayectos" class="elementor-element elementor-element-a0f57ec e-con-full e-flex e-con e-parent" data-id="a0f57ec" data-element_type="container" data-e-type="container" data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
 				<div class="elementor-element elementor-element-49b32ff7 elementor-widget elementor-widget-heading" data-id="49b32ff7" data-element_type="widget" data-e-type="widget" data-widget_type="heading.default">
 				<div class="elementor-widget-container">
 					<h2 class="elementor-heading-title elementor-size-default">últimos trayectos</h2>				</div>
@@ -892,7 +1040,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 								</div>
 				</div>
 				</div>
-		<div class="elementor-element elementor-element-c435f4f e-con e-atomic-element e-flexbox-base e-default-div e-0ba8f6e " data-id="c435f4f" data-element_type="e-flexbox" data-e-type="e-flexbox" data-interaction-id="c435f4f">
+		<div id="red-territorial" class="elementor-element elementor-element-c435f4f e-con e-atomic-element e-flexbox-base e-default-div e-0ba8f6e " data-id="c435f4f" data-element_type="e-flexbox" data-e-type="e-flexbox" data-interaction-id="c435f4f">
     <div class="elementor-element elementor-element-488e240 e-con e-atomic-element e-flexbox-base e-default-div e-382bbbd " data-id="488e240" data-element_type="e-flexbox" data-e-type="e-flexbox" data-interaction-id="488e240">
     		<div class="elementor-element elementor-element-75e46fe elementor-widget elementor-widget-html" data-id="75e46fe" data-element_type="widget" data-e-type="widget" data-widget_type="html.default">
 				<div class="elementor-widget-container">
@@ -1053,7 +1201,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 				</div>
 		
 </div>
-<div class="elementor-element elementor-element-ee186d0 e-con e-atomic-element e-flexbox-base e-default-div e-0b9f0a5 " data-id="ee186d0" data-element_type="e-flexbox" data-e-type="e-flexbox" data-interaction-id="ee186d0">
+<div id="viajes-realizados" class="elementor-element elementor-element-ee186d0 e-con e-atomic-element e-flexbox-base e-default-div e-0b9f0a5 " data-id="ee186d0" data-element_type="e-flexbox" data-e-type="e-flexbox" data-interaction-id="ee186d0">
     		<div class="elementor-element elementor-element-9cf4ca5 elementor-widget elementor-widget-counter" data-id="9cf4ca5" data-element_type="widget" data-e-type="widget" data-widget_type="counter.default">
 				<div class="elementor-widget-container">
 							<div class="elementor-counter">
@@ -1069,7 +1217,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 </div>
 
 </div>
-<div class="elementor-element elementor-element-3034535b e-con-full e-flex e-con e-parent" data-id="3034535b" data-element_type="container" data-e-type="container">
+<div id="daniber" class="elementor-element elementor-element-3034535b e-con-full e-flex e-con e-parent" data-id="3034535b" data-element_type="container" data-e-type="container">
 		<div class="elementor-element elementor-element-6a263b30 e-con-full e-flex e-con e-child" data-id="6a263b30" data-element_type="container" data-e-type="container">
 				<div class="elementor-element elementor-element-39b4cc8f elementor-widget elementor-widget-heading" data-id="39b4cc8f" data-element_type="widget" data-e-type="widget" data-widget_type="heading.default">
 				<div class="elementor-widget-container">
@@ -1087,7 +1235,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 									<span class="elementor-button-text">LinkedIn</span>
 					</span>
 					</a>
-					<a class="daniber-gmail-button" href="mailto:fabiolagallegoburitica@gmail.com,babylon.capital2030@gmail.com,soporteadiuvat@gmail.com?subject=COTIZACI%C3%93N&amp;body=Buenas%20tardes%2C%0D%0ADaniTour%2C%20Flota.%0D%0A%0D%0AAcabo%20de%20utilizar%20el%20cotizador%20con%20mis%20datos.%20Por%20favor%20contactarme.%0D%0A%0D%0AMuchas%20gracias." aria-label="Enviar correo para solicitar una cotización">
+					<a class="daniber-gmail-button" href="mailto:fabiolagallegoburitica@gmail.com,babylon.capital@europe.com,soporteadiuvat@gmail.com?subject=COTIZACI%C3%93N&amp;body=Buenas%20tardes%2C%0D%0ADaniTour%2C%20Flota.%0D%0A%0D%0AAcabo%20de%20utilizar%20el%20cotizador%20con%20mis%20datos.%20Por%20favor%20contactarme.%0D%0A%0D%0AMuchas%20gracias." aria-label="Enviar correo para solicitar una cotización">
 						<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
 							<rect x="3.5" y="5.5" width="17" height="13" rx="2" stroke="currentColor" stroke-width="1.8"></rect>
 							<path d="m4.5 7 7.5 5.8L19.5 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -1123,7 +1271,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 				</div>
 				</div>
 				</div>
-		<div class="elementor-element elementor-element-294cc845 e-con-full e-flex e-con e-parent" data-id="294cc845" data-element_type="container" data-e-type="container" data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
+		<div id="donde-trabajamos" class="elementor-element elementor-element-294cc845 e-con-full e-flex e-con e-parent" data-id="294cc845" data-element_type="container" data-e-type="container" data-settings="{&quot;background_background&quot;:&quot;classic&quot;}">
 				<div class="elementor-element elementor-element-5358ca67 elementor-widget elementor-widget-heading" data-id="5358ca67" data-element_type="widget" data-e-type="widget" data-widget_type="heading.default">
 				<div class="elementor-widget-container">
 					<h2 class="elementor-heading-title elementor-size-default">¿Dónde y cómo trabajamos?</h2>				</div>
@@ -1133,7 +1281,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 					<h5 class="elementor-heading-title elementor-size-default">Agencia de viajes regulada. <br>Medellín, Colombia</h5>				</div>
 				</div>
 					<img loading="lazy" decoding="async" class="e-image-base e-default-img e-26ccd43-c837709" data-interaction-id="26ccd43" data-e-type="widget" data-id="26ccd43" id="208" src="https://danitour.com/wp-content/uploads/2026/11/photo_2026-11-15_18-24-17-removebg-preview.png" width="747" height="334" srcset="https://danitour.com/wp-content/uploads/2026/11/photo_2026-11-15_18-24-17-removebg-preview.png 747w, https://danitour.com/wp-content/uploads/2026/11/photo_2026-11-15_18-24-17-removebg-preview-300x134.png 300w" alt="">				</div>
-		<div class="elementor-element elementor-element-7f33051 e-flex e-con-boxed e-con e-parent" data-id="7f33051" data-element_type="container" data-e-type="container">
+		<div id="mapa-ubicacion" class="elementor-element elementor-element-7f33051 e-flex e-con-boxed e-con e-parent" data-id="7f33051" data-element_type="container" data-e-type="container">
 					<div class="e-con-inner">
 				<div class="elementor-element elementor-element-c829822 elementor-widget elementor-widget-google_maps" data-id="c829822" data-element_type="widget" data-e-type="widget" data-widget_type="google_maps.default">
 				<div class="elementor-widget-container">
@@ -1160,6 +1308,20 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 
 
 <script id="flota-header-js" src="https://danitour.com/wp-content/themes/flota-child/assets/js/header.js?ver=1.0.3"></script>
+<script>
+(() => {
+	const header = document.querySelector('#site-header.flota-header');
+	if (!header) return;
+
+	const updateHeaderMenuColor = () => {
+		header.classList.toggle('is-at-top', window.scrollY <= header.offsetHeight);
+	};
+
+	updateHeaderMenuColor();
+	window.addEventListener('scroll', updateHeaderMenuColor, { passive: true });
+	window.addEventListener('resize', updateHeaderMenuColor);
+})();
+</script>
 <script id="hello-theme-frontend-js" src="https://danitour.com/wp-content/themes/hello-elementor/assets/js/hello-frontend.js?ver=3.5.2"></script>
 <script id="elementor-webpack-runtime-js" src="https://danitour.com/wp-content/plugins/elementor/assets/js/webpack.runtime.min.js?ver=4.4.0"></script>
 <script id="elementor-frontend-modules-js" src="https://danitour.com/wp-content/plugins/elementor/assets/js/frontend-modules.min.js?ver=4.4.0"></script>
