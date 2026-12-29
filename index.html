@@ -461,6 +461,11 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 }
 
 @media (max-width: 767px) {
+	.elementor-35 .elementor-element-a0f57ec {
+		padding-top: 28px !important;
+		padding-bottom: 28px !important;
+	}
+
 	.elementor-35 .elementor-element-53a6c907 #gallery-1.gallery {
 		display: grid !important;
 		width: 100%;
@@ -611,7 +616,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 		<nav id="flota-primary-navigation" class="flota-nav" aria-label="Menú principal">
 			<ul>
 				<li><a href="#hero">Inicio</a></li>
-				<li><a href="#daniber">Nosotros</a></li>
+				<li><a href="#viajes-realizados">Nosotros</a></li>
 				<li><a href="#cotizador">Contacto</a></li>
 				<li><a href="#donde-trabajamos">Ubicación</a></li>
 				<li><a class="flota-nav__social" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a></li>
@@ -1027,7 +1032,11 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
         datos.append('_cc', [copiaEmail, copiaBabylonEmail, datos.get('email')].filter((email, index, emails) => email && emails.indexOf(email) === index).join(','));
         datos.append('viaje_regreso', $('tieneRegreso').checked ? 'Sí' : 'No');
         const facturaPdf = await crearFacturaPdf();
-        datos.append('attachment', facturaPdf, 'Factura-DaniTour-Babylon-Capital.pdf');
+        if (facturaPdf.type !== 'application/pdf' || facturaPdf.size === 0) {
+          throw new Error('No se pudo generar un archivo PDF válido para adjuntar.');
+        }
+        const archivoFactura = new File([facturaPdf], 'Factura-DaniTour-Babylon-Capital.pdf', { type: 'application/pdf' });
+        datos.set('attachment', archivoFactura);
         const textoWa = `Hola, solicito cotización:\n• Nombre: ${datos.get('nombre')}\n• Celular: ${datos.get('telefono')}\n• Desde: ${datos.get('origen')}\n• Hasta: ${datos.get('destino')}\n• Salida: ${datos.get('fecha_salida')}${$('tieneRegreso').checked ? ' | Regreso: ' + datos.get('fecha_regreso') : ''}\n• Pasajeros: ${datos.get('pasajeros')}\n• Distancia: ${datos.get('distancia_km')}`;
         boton.textContent = 'Enviando…';
         mostrarMensaje(mensajeEnviando, 'enviando');
